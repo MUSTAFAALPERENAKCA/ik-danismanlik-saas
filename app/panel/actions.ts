@@ -3,18 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "crypto";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, positions, candidates, applications } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 import { extractCvText, parseCvWithAi } from "@/lib/cv";
 import { uploadCv } from "@/lib/r2";
 import { matchPositionCandidates } from "@/lib/matchService";
 
 export async function createClient(formData: FormData) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   await db.insert(clients).values({
-    organizationId,
     name: String(formData.get("name")),
     industry: String(formData.get("industry") ?? "") || null,
     size: String(formData.get("size") ?? "") || null,
@@ -27,7 +26,7 @@ export async function createClient(formData: FormData) {
 }
 
 export async function createPosition(formData: FormData) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const requirements = String(formData.get("requirements") ?? "")
     .split("\n")
     .map((s) => s.trim())
@@ -38,7 +37,6 @@ export async function createPosition(formData: FormData) {
     .filter(Boolean);
 
   await db.insert(positions).values({
-    organizationId,
     clientId: String(formData.get("clientId") ?? "") || null,
     title: String(formData.get("title")),
     seniority: String(formData.get("seniority") ?? "") || null,
@@ -57,7 +55,7 @@ export async function createPosition(formData: FormData) {
 }
 
 export async function addCandidateManual(formData: FormData) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const file = formData.get("cv") as File | null;
 
   let cvKey: string | null = null;
@@ -66,12 +64,11 @@ export async function addCandidateManual(formData: FormData) {
   if (file && file.size > 0) {
     const buffer = Buffer.from(await file.arrayBuffer());
     cvText = await extractCvText(buffer);
-    cvKey = `${organizationId}/cv/${randomUUID()}.pdf`;
+    cvKey = `cv/${randomUUID()}.pdf`;
     await uploadCv(cvKey, buffer, file.type || "application/pdf");
   }
 
   await db.insert(candidates).values({
-    organizationId,
     source: "manual",
     firstName: String(formData.get("firstName")),
     lastName: String(formData.get("lastName") ?? "") || null,
@@ -99,8 +96,8 @@ export async function parseCvForManualEntry(formData: FormData) {
 }
 
 export async function runMatch(positionId: string, topN: number) {
-  const organizationId = await requireOrgId();
-  await matchPositionCandidates(organizationId, positionId, topN);
+  await requireAuth();
+  await matchPositionCandidates(positionId, topN);
   revalidatePath(`/panel/pozisyon/${positionId}`);
 }
 
@@ -108,10 +105,7 @@ export async function updateApplicationStatus(
   applicationId: string,
   status: "aday" | "shortlist" | "gorusme" | "teklif" | "kabul" | "red" | "ise-baslama",
 ) {
-  const organizationId = await requireOrgId();
-  await db
-    .update(applications)
-    .set({ status })
-    .where(and(eq(applications.id, applicationId), eq(applications.organizationId, organizationId)));
+  await requireAuth();
+  await db.update(applications).set({ status }).where(eq(applications.id, applicationId));
   revalidatePath("/panel/pozisyon");
 }

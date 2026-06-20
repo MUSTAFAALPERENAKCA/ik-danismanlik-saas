@@ -1,12 +1,11 @@
-import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 import { createPosition } from "../../actions";
 
 export default async function YeniPozisyonPage() {
-  const organizationId = await requireOrgId();
-  const clientList = await db.select().from(clients).where(eq(clients.organizationId, organizationId));
+  await requireAuth();
+  const clientList = await db.select().from(clients);
 
   return (
     <div className="max-w-xl space-y-4">

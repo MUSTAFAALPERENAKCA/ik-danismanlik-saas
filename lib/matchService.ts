@@ -1,25 +1,18 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { applications, candidates, positions } from "@/db/schema";
 import { scoreCandidateForPosition } from "./match";
 
-export async function matchPositionCandidates(
-  organizationId: string,
-  positionId: string,
-  topN: number,
-) {
+export async function matchPositionCandidates(positionId: string, topN: number) {
   const [position] = await db
     .select()
     .from(positions)
-    .where(and(eq(positions.id, positionId), eq(positions.organizationId, organizationId)))
+    .where(eq(positions.id, positionId))
     .limit(1);
 
   if (!position) throw new Error("Pozisyon bulunamadı");
 
-  const pool = await db
-    .select()
-    .from(candidates)
-    .where(eq(candidates.organizationId, organizationId));
+  const pool = await db.select().from(candidates);
 
   const scored = await Promise.all(
     pool
@@ -45,7 +38,6 @@ export async function matchPositionCandidates(
       db
         .insert(applications)
         .values({
-          organizationId,
           positionId,
           candidateId: candidate.id,
           aiScore: result.score,

@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { positions } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 export default async function PozisyonlarPage() {
-  const organizationId = await requireOrgId();
-  const list = await db
-    .select()
-    .from(positions)
-    .where(eq(positions.organizationId, organizationId));
+  await requireAuth();
+  const list = await db.select().from(positions);
 
   return (
     <div className="space-y-4">

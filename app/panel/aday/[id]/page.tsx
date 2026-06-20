@@ -1,17 +1,13 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { candidates, applications, positions } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 export default async function AdayDetayPage({ params }: { params: Promise<{ id: string }> }) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const { id } = await params;
 
-  const [candidate] = await db
-    .select()
-    .from(candidates)
-    .where(and(eq(candidates.id, id), eq(candidates.organizationId, organizationId)))
-    .limit(1);
+  const [candidate] = await db.select().from(candidates).where(eq(candidates.id, id)).limit(1);
 
   if (!candidate) return <div>Aday bulunamadı.</div>;
 

@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { candidates } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 export default async function AdayHavuzuPage() {
-  const organizationId = await requireOrgId();
-  const list = await db
-    .select()
-    .from(candidates)
-    .where(eq(candidates.organizationId, organizationId));
+  await requireAuth();
+  const list = await db.select().from(candidates);
 
   return (
     <div className="space-y-4">

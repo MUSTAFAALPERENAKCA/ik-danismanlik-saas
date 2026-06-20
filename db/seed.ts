@@ -1,25 +1,13 @@
 import { db } from "./index";
-import { organizations, clients, positions, candidates, applications, invoices } from "./schema";
+import { clients, positions, candidates, applications, invoices } from "./schema";
 
 async function main() {
   console.log("Seed başlıyor...");
-
-  const [org] = await db
-    .insert(organizations)
-    .values({
-      clerkOrgId: "demo_org",
-      name: "Kadro Danışmanlık",
-      subdomain: "kadro",
-      plan: "pro",
-      subscriptionStatus: "active",
-    })
-    .returning();
 
   const [istanbulTeknoloji, finansApp, lojistikAS] = await db
     .insert(clients)
     .values([
       {
-        organizationId: org.id,
         name: "İstanbul Teknoloji A.Ş.",
         industry: "Yazılım",
         size: "80-120 kişi",
@@ -28,7 +16,6 @@ async function main() {
         contactPhone: "0532 111 22 33",
       },
       {
-        organizationId: org.id,
         name: "FinansApp",
         industry: "Fintech",
         size: "30-50 kişi",
@@ -37,7 +24,6 @@ async function main() {
         contactPhone: "0533 222 33 44",
       },
       {
-        organizationId: org.id,
         name: "Lojistik A.Ş.",
         industry: "Lojistik",
         size: "200+ kişi",
@@ -52,7 +38,6 @@ async function main() {
     .insert(positions)
     .values([
       {
-        organizationId: org.id,
         clientId: istanbulTeknoloji.id,
         title: "Senior Frontend Developer",
         seniority: "Senior",
@@ -74,7 +59,6 @@ async function main() {
         feePct: 15,
       },
       {
-        organizationId: org.id,
         clientId: finansApp.id,
         title: "Data Scientist",
         seniority: "Mid-Senior",
@@ -91,7 +75,6 @@ async function main() {
         feePct: 18,
       },
       {
-        organizationId: org.id,
         clientId: lojistikAS.id,
         title: "Bölge Satış Müdürü",
         seniority: "Senior",
@@ -232,16 +215,12 @@ async function main() {
     },
   ];
 
-  const insertedCandidates = await db
-    .insert(candidates)
-    .values(candidateData.map((c) => ({ ...c, organizationId: org.id })))
-    .returning();
+  const insertedCandidates = await db.insert(candidates).values(candidateData).returning();
 
   const byName = (first: string) => insertedCandidates.find((c) => c.firstName === first)!;
 
   await db.insert(applications).values([
     {
-      organizationId: org.id,
       positionId: seniorFrontend.id,
       candidateId: byName("Mert").id,
       aiScore: 94,
@@ -250,7 +229,6 @@ async function main() {
       status: "gorusme",
     },
     {
-      organizationId: org.id,
       positionId: seniorFrontend.id,
       candidateId: byName("Ahmet").id,
       aiScore: 89,
@@ -259,7 +237,6 @@ async function main() {
       status: "shortlist",
     },
     {
-      organizationId: org.id,
       positionId: seniorFrontend.id,
       candidateId: byName("Kerem").id,
       aiScore: 71,
@@ -268,7 +245,6 @@ async function main() {
       status: "shortlist",
     },
     {
-      organizationId: org.id,
       positionId: seniorFrontend.id,
       candidateId: byName("Zeynep").id,
       aiScore: 48,
@@ -277,7 +253,6 @@ async function main() {
       status: "aday",
     },
     {
-      organizationId: org.id,
       positionId: dataScientist.id,
       candidateId: byName("Deniz").id,
       aiScore: 96,
@@ -286,7 +261,6 @@ async function main() {
       status: "teklif",
     },
     {
-      organizationId: org.id,
       positionId: dataScientist.id,
       candidateId: byName("Elif").id,
       aiScore: 85,
@@ -295,7 +269,6 @@ async function main() {
       status: "shortlist",
     },
     {
-      organizationId: org.id,
       positionId: dataScientist.id,
       candidateId: byName("Can").id,
       aiScore: 32,
@@ -307,7 +280,6 @@ async function main() {
   ]);
 
   await db.insert(applications).values({
-    organizationId: org.id,
     positionId: dataScientist.id,
     candidateId: byName("Deniz").id,
     aiScore: 96,
@@ -319,14 +291,12 @@ async function main() {
 
   await db.insert(invoices).values([
     {
-      organizationId: org.id,
       positionId: satisMuduru.id,
       amount: 136800,
       status: "odendi",
       paidAt: new Date("2026-05-15"),
     },
     {
-      organizationId: org.id,
       positionId: dataScientist.id,
       amount: 237600,
       status: "kesildi",
@@ -334,7 +304,6 @@ async function main() {
   ]);
 
   console.log("Seed tamamlandı:", {
-    organization: org.name,
     clients: 3,
     positions: 3,
     candidates: insertedCandidates.length,

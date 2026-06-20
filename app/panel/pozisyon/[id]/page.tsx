@@ -1,7 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { positions, applications, candidates } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 import MatchPanel from "./MatchPanel";
 import StatusSelect from "./StatusSelect";
 
@@ -10,14 +10,10 @@ export default async function PozisyonDetayPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const { id } = await params;
 
-  const [position] = await db
-    .select()
-    .from(positions)
-    .where(and(eq(positions.id, id), eq(positions.organizationId, organizationId)))
-    .limit(1);
+  const [position] = await db.select().from(positions).where(eq(positions.id, id)).limit(1);
 
   if (!position) return <div>Pozisyon bulunamadı.</div>;
 

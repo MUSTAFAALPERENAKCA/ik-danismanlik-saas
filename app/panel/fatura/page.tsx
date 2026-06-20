@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { invoices, positions } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 const STATUS_LABELS: Record<string, string> = {
   kesildi: "Kesildi",
@@ -11,12 +11,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default async function FaturalarPage() {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const list = await db
     .select({ invoice: invoices, position: positions })
     .from(invoices)
-    .innerJoin(positions, eq(invoices.positionId, positions.id))
-    .where(eq(invoices.organizationId, organizationId));
+    .innerJoin(positions, eq(invoices.positionId, positions.id));
 
   return (
     <div className="space-y-4">

@@ -2,16 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { invoices, organizations } from "@/db/schema";
+import { invoices } from "@/db/schema";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
-/**
- * İki ayrı Stripe akışını dinler:
- * - invoice.* → başarı ücreti faturaları (İK firması → kendi müşterisi)
- * - customer.subscription.* → platform SaaS aboneliği (İK firması → platform)
- */
+/** Başarı ücreti faturalarının (invoices) ödenme/gecikme durumunu günceller. */
 export async function POST(req: NextRequest) {
   const body = await req.text();
   const signature = req.headers.get("stripe-signature")!;
@@ -41,36 +37,7 @@ export async function POST(req: NextRequest) {
         .where(eq(invoices.stripeInvoiceId, invoice.id!));
       break;
     }
-    case "customer.subscription.updated":
-    case "customer.subscription.created": {
-      const sub = event.data.object as Stripe.Subscription;
-      await db
-        .update(organizations)
-        .set({
-          stripeSubscriptionId: sub.id,
-          subscriptionStatus: mapStripeStatus(sub.status),
-        })
-        .where(eq(organizations.stripeCustomerId, sub.customer as string));
-      break;
-    }
-    case "customer.subscription.deleted": {
-      const sub = event.data.object as Stripe.Subscription;
-      await db
-        .update(organizations)
-        .set({ subscriptionStatus: "canceled" })
-        .where(eq(organizations.stripeCustomerId, sub.customer as string));
-      break;
-    }
   }
 
   return NextResponse.json({ received: true });
-}
-
-function mapStripeStatus(
-  status: Stripe.Subscription.Status,
-): "trialing" | "active" | "past_due" | "canceled" {
-  if (status === "trialing") return "trialing";
-  if (status === "active") return "active";
-  if (status === "past_due" || status === "unpaid") return "past_due";
-  return "canceled";
 }

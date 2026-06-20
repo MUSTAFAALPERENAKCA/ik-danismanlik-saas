@@ -1,12 +1,11 @@
-import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "../actions";
 
 export default async function MusterilerPage() {
-  const organizationId = await requireOrgId();
-  const list = await db.select().from(clients).where(eq(clients.organizationId, organizationId));
+  await requireAuth();
+  const list = await db.select().from(clients);
 
   return (
     <div className="grid grid-cols-2 gap-8">

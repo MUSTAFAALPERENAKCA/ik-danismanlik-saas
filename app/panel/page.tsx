@@ -1,19 +1,16 @@
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import { positions, candidates, applications } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 export default async function PanelPage() {
-  const organizationId = await requireOrgId();
+  await requireAuth();
 
   const [openPositions, pool, pipeline] = await Promise.all([
-    db
-      .select()
-      .from(positions)
-      .where(and(eq(positions.organizationId, organizationId), eq(positions.status, "aktif"))),
-    db.select().from(candidates).where(eq(candidates.organizationId, organizationId)),
-    db.select().from(applications).where(eq(applications.organizationId, organizationId)),
+    db.select().from(positions).where(eq(positions.status, "aktif")),
+    db.select().from(candidates),
+    db.select().from(applications),
   ]);
 
   const shortlisted = pipeline.filter((a) => a.status === "shortlist").length;

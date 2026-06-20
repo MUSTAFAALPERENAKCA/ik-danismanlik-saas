@@ -5,9 +5,9 @@ CV'lerini doğrudan senin başvuru sayfana yükler, sen bir pozisyon açtığın
 havuzdaki tüm CV'leri pozisyonla karşılaştırıp en uygun adayları (top 10/20/30, sen seçersin)
 gerekçeli bir skorla önüne getirir. Her CV'yi tek tek okuma derdi yok.
 
-**Tamamen açık kaynak (MIT).** Kendi ajansın/freelance işin için ihtiyacın olduğu şekilde
-fork'la, düzenle, kendi sunucunda barındır. Çoklu-firma SaaS olarak da, tek kişilik kullanım
-için sadeleştirilmiş haliyle de kullanılabilir şekilde tasarlandı.
+**Tamamen açık kaynak (MIT) ve tek kullanıcılık.** Kendi sunucunda barındırırsın, kendi
+markanla (`AGENCY_NAME`) çalışır, ihtiyacına göre fork'layıp düzenlersin. Birden fazla firmayı
+ayrı ayrı barındıran bir SaaS değil — kendi işin için kendi kopyanı çalıştırdığın bir araç.
 
 ## Ekran Görüntüleri
 
@@ -34,7 +34,7 @@ sen sadece shortlist'i değerlendiriyorsun.
 git clone https://github.com/MUSTAFAALPERENAKCA/ik-danismanlik-saas.git
 cd ik-danismanlik-saas
 npm install
-cp .env.example .env.local   # değerleri doldur
+cp .env.example .env.local   # değerleri kendi bilgilerinle doldur
 npx drizzle-kit push          # veritabanına şemayı uygula
 npm run dev
 ```
@@ -44,46 +44,36 @@ ile çalıştırabilirsin (aşağıdaki "Demo Modu" bölümüne bak).
 
 ### Gerekli servisler
 
-- **Postgres** — Neon (production) veya kendi sunucunda/Docker'da çalışan herhangi bir
-  Postgres (`DATABASE_URL`)
-- **Clerk** — auth + Organizations özelliği (tek kişilik kullanımda tek bir organization
-  yeterli, çoklu firma için her firma kendi organization'ı olur)
+- **Postgres** — Neon, kendi sunucunda/Docker'da çalışan herhangi bir Postgres (`DATABASE_URL`)
+- **Clerk** — basit auth, panelini sadece senin görebilmen için
 - **Anthropic** — CV parse ve AI eşleştirme için Claude API key
 - **Cloudflare R2** (veya herhangi bir S3-uyumlu storage) — CV PDF dosyalarının saklanması
-- **Stripe** — opsiyonel. Sadece başarı ücreti faturalandırmasını ve/veya çoklu-firma SaaS
-  aboneliğini kullanmak istiyorsan gerekir; tek kişilik kullanımda bu kısmı hiç çağırmadan
-  da projeyi kullanabilirsin.
+- **Stripe** — opsiyonel, sadece kendi müşterine kestiğin başarı ücreti faturalandırmasını
+  otomatikleştirmek istersen gerekir; kullanmayacaksan `app/api/fatura` ve `invoices`
+  tablosunu hiç çağırmadan da projeyi kullanabilirsin.
 
 ### Demo Modu
 
 `DEMO_MODE=true` ortam değişkeniyle çalıştırıldığında Clerk/Anthropic/Stripe/R2 anahtarı
-gerekmeden, `db/seed.ts` ile doldurulmuş sahte verilerle panel render edilir — fork'ladıktan
-sonra arayüze hızlıca göz atmak veya kendi ekran görüntülerini almak için kullanışlı.
-**Production'da asla açılmamalı.**
+gerekmeden, `db/seed.ts` ile doldurulmuş sahte verilerle panel render edilir — kendi
+kopyanı kurduktan sonra arayüze hızlıca göz atmak için kullanışlı. **Production'da asla
+açılmamalı.**
 
 ```bash
-npm run db:seed   # .env.local'da DEMO_MODE=true ve yerel bir Postgres olmalı
+npm run db:seed   # .env.local'da DEMO_MODE=true ve bir Postgres bağlantısı olmalı
 ```
 
-### Webhook'lar (lokal test için Stripe CLI / ngrok gerekir)
+### Webhook'lar (opsiyonel — Stripe kullanıyorsan, lokal test için Stripe CLI gerekir)
 
-- `app/api/webhook/clerk/route.ts` — yeni organization oluşunca `organizations` tablosuna satır ekler
-- `app/api/webhook/stripe/route.ts` — invoice ödemeleri ve subscription durum değişiklikleri
-
-## Mimari Notu — Tenant İzolasyonu
-
-Çoklu-firma kullanımda tüm panel sorguları `lib/org.ts`'teki `requireOrgId()` ile aktif
-kullanıcının organization'ını çözüp her query'de `organizationId` filtresi olarak
-kullanmalı. Yeni bir route/server action eklerken bu kontrolü atlamayın.
+- `app/api/webhook/stripe/route.ts` — başarı ücreti faturalarının ödenme/gecikme durumunu günceller
 
 ## Kendi İhtiyacına Göre Uyarlamak İçin
 
-- Tek kişilik kullanım yetiyorsa: `organizations` tablosunu ve multi-tenant kontrollerini
-  kaldırıp tek bir sabit organization ile çalışabilirsin (demo modundaki yaklaşımın aynısı).
 - Başarı ücreti / Stripe faturalandırma sektörüne uymuyorsa `app/api/fatura` ve `invoices`
   tablosunu kaldırabilirsin.
 - AI eşleştirme prompt'u `lib/match.ts` içinde — kendi sektörüne/kriterlerine göre
   düzenleyebilirsin.
+- `lib/cv.ts`'teki CV parse prompt'u da aynı şekilde özelleştirilebilir.
 
 ## Katkı
 

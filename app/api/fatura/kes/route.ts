@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { db } from "@/db";
 import { applications, invoices, positions, clients } from "@/db/schema";
-import { requireOrgId } from "@/lib/org";
+import { requireAuth } from "@/lib/auth";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -12,15 +12,13 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
  * amount = offerAmount × 12 × feePct / 100 (yıllık brüt maaş üzerinden başarı ücreti)
  */
 export async function POST(req: NextRequest) {
-  const organizationId = await requireOrgId();
+  await requireAuth();
   const { applicationId }: { applicationId: string } = await req.json();
 
   const [application] = await db
     .select()
     .from(applications)
-    .where(
-      and(eq(applications.id, applicationId), eq(applications.organizationId, organizationId)),
-    )
+    .where(eq(applications.id, applicationId))
     .limit(1);
 
   if (!application || application.status !== "ise-baslama" || !application.offerAmount) {
@@ -76,7 +74,6 @@ export async function POST(req: NextRequest) {
   const [invoice] = await db
     .insert(invoices)
     .values({
-      organizationId,
       positionId: position.id,
       amount,
       stripeInvoiceId,
