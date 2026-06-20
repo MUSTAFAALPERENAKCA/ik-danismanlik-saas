@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# İK Danışmanlık AI Eşleştirme Platformu
 
-## Getting Started
+Multi-tenant SaaS: İK danışmanlık firmaları kendi subdomain'leriyle çalışır, iş arayanlar
+CV'lerini doğrudan firmaların başvuru sayfasından yükler, danışman pozisyon açtığında AI
+havuzdaki CV'leri skorlayıp top-N (10/20/30) shortlist çıkarır.
 
-First, run the development server:
+Detaylı mimari ve karar gerekçeleri için: [`23-ik-danismanlik.md`](./23-ik-danismanlik.md)
+(orijinal spec) ve proje geçmişindeki plan dosyası.
+
+## Kurulum
 
 ```bash
+npm install
+cp .env.example .env.local   # değerleri doldur
+npx drizzle-kit push          # Neon veritabanına şemayı uygula
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Gerekli servisler
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Neon** — PostgreSQL veritabanı (`DATABASE_URL`)
+- **Clerk** — auth + Organizations özelliği aktif edilmeli (her İK firması bir organization)
+- **Anthropic** — CV parse ve AI eşleştirme için Claude API key
+- **Cloudflare R2** — CV PDF dosyalarının saklanması
+- **Stripe** — hem platform SaaS aboneliği (subscription) hem İK firmasının kendi
+  müşterisine kestiği başarı ücreti faturaları (invoice) için kullanılır, webhook'lar
+  bu ikisini ayrı event tipleriyle işler (`app/api/webhook/stripe/route.ts`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Webhook'lar (lokal test için Stripe CLI / ngrok gerekir)
 
-## Learn More
+- `app/api/webhook/clerk/route.ts` — yeni organization oluşunca `organizations` tablosuna satır ekler
+- `app/api/webhook/stripe/route.ts` — invoice ödemeleri ve subscription durum değişiklikleri
 
-To learn more about Next.js, take a look at the following resources:
+## Mimari Notu — Tenant İzolasyonu
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tüm panel sorguları `lib/org.ts`'teki `requireOrgId()` ile aktif kullanıcının organization'ını
+çözüp her query'de `organizationId` filtresi olarak kullanmalı. Bu proje için tek garanti
+budur — yeni bir route/server action eklerken bu kontrolü atlamayın.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Faz Durumu
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Faz 1 — Next.js iskeleti, şema, panel CRUD, public başvuru sayfası, AI CV parse + eşleştirme
+- [ ] Faz 2 — Clerk Organizations ile gerçek multi-tenant onboarding + subdomain routing testleri
+- [ ] Faz 3 — Stripe subscription billing + plan limitleri
+- [ ] Faz 4 — Email bildirimleri, n8n workflow'ları
