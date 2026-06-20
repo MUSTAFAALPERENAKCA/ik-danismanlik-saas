@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# kişisel paylaşım taslakları (repoya dahil değil)
+screenshots/linkedin-post.md
