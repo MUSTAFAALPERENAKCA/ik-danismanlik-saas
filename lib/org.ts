@@ -8,7 +8,20 @@ import { organizations } from "@/db/schema";
  * Tüm panel API route'ları bunu çağırıp dönen organizationId'yi her query'de
  * filtre olarak kullanmalı — tenant isolation'ın tek garantisi budur.
  */
+/** DEMO_MODE=true iken seed script'in oluşturduğu sabit demo organization kullanılır. */
+const DEMO_ORG_CLERK_ID = "demo_org";
+
 export async function requireOrgId(): Promise<string> {
+  if (process.env.DEMO_MODE === "true") {
+    const [org] = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(eq(organizations.clerkOrgId, DEMO_ORG_CLERK_ID))
+      .limit(1);
+    if (!org) throw new Error("Demo organization bulunamadı — önce seed script'i çalıştır.");
+    return org.id;
+  }
+
   const { orgId: clerkOrgId } = await auth();
   if (!clerkOrgId) {
     throw new Error("Aktif organization yok — kullanıcı bir İK firmasına bağlı değil.");

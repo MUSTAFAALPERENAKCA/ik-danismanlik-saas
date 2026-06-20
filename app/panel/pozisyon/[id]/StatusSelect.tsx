@@ -3,7 +3,15 @@
 import { useTransition } from "react";
 import { updateApplicationStatus } from "../../actions";
 
-const STATUSES = ["aday", "shortlist", "gorusme", "teklif", "kabul", "red", "ise-baslama"] as const;
+const STATUSES = [
+  { value: "aday", label: "Aday" },
+  { value: "shortlist", label: "Shortlist" },
+  { value: "gorusme", label: "Görüşme" },
+  { value: "teklif", label: "Teklif" },
+  { value: "kabul", label: "Kabul" },
+  { value: "red", label: "Red" },
+  { value: "ise-baslama", label: "İşe Başlama" },
+] as const;
 
 export default function StatusSelect({
   applicationId,
@@ -20,14 +28,17 @@ export default function StatusSelect({
       disabled={isPending}
       onChange={(e) =>
         startTransition(() =>
-          updateApplicationStatus(applicationId, e.target.value as (typeof STATUSES)[number]),
+          updateApplicationStatus(
+            applicationId,
+            e.target.value as (typeof STATUSES)[number]["value"],
+          ),
         )
       }
       className="rounded border p-1 text-xs"
     >
       {STATUSES.map((s) => (
-        <option key={s} value={s}>
-          {s}
+        <option key={s.value} value={s.value}>
+          {s.label}
         </option>
       ))}
     </select>

@@ -3,6 +3,13 @@ import { db } from "@/db";
 import { invoices, positions } from "@/db/schema";
 import { requireOrgId } from "@/lib/org";
 
+const STATUS_LABELS: Record<string, string> = {
+  kesildi: "Kesildi",
+  odendi: "Ödendi",
+  gecikti: "Gecikti",
+  iade: "İade",
+};
+
 export default async function FaturalarPage() {
   const organizationId = await requireOrgId();
   const list = await db
@@ -23,7 +30,9 @@ export default async function FaturalarPage() {
                 {invoice.amount.toLocaleString("tr-TR")} {position.currency}
               </div>
             </div>
-            <span className="rounded-full bg-black/5 px-3 py-1 text-xs">{invoice.status}</span>
+            <span className="rounded-full bg-black/5 px-3 py-1 text-xs">
+              {STATUS_LABELS[invoice.status ?? "kesildi"]}
+            </span>
           </div>
         ))}
         {list.length === 0 && (
